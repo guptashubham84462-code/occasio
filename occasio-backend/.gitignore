@@ -1,0 +1,17 @@
+target/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+*.p12
+*.jks
+.DS_Store
+Thumbs.db

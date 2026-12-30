@@ -1,0 +1,14 @@
+package com.occasio.backend.exception;
+
+public enum ErrorCode {
+  INVALID_INPUT,
+  CONFLICT,
+  FORBIDDEN,
+  NOT_FOUND,
+  UNAUTHORIZED,
+  EMAIL_NOT_VERIFIED,
+  EMAIL_DISABLED,
+  EMAIL_DELIVERY_FAILED,
+  UNAVAILABLE,
+  RATE_LIMITED
+}

@@ -1,0 +1,25 @@
+name: Backend CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: occasio-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: occasio-backend/pom.xml
+      - name: Check frontend syntax
+        run: |
+          for file in ../Occasio_Frontend/assets/js/*.js; do node --check "$file"; done
+      - name: Verify build and tests
+        run: chmod +x mvnw && ./mvnw -B -ntp clean verify

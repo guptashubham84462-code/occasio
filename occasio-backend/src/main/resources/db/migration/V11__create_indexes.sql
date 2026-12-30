@@ -1,0 +1,18 @@
+CREATE INDEX ix_otp_user_purpose_expiry ON otp_verifications(user_id, purpose, expires_at);
+CREATE INDEX ix_refresh_user_family ON refresh_tokens(user_id, family_id);
+CREATE INDEX ix_event_public ON events(status, type, event_date, city);
+CREATE INDEX ix_event_organizer_status ON events(organizer_id, status);
+CREATE INDEX ix_verification_status ON verification_submissions(status, created_at);
+CREATE INDEX ix_credit_ledger_organizer ON credit_ledger(organizer_id, created_at);
+CREATE INDEX ix_credit_reservation_status ON credit_reservations(organizer_id, status);
+CREATE INDEX ix_bookings_participant ON bookings(participant_id, created_at);
+CREATE INDEX ix_booking_expiry ON bookings(status, reservation_expires_at);
+CREATE INDEX ix_payment_status ON payments(status, updated_at);
+CREATE INDEX ix_webhook_status ON payment_webhook_events(processing_status, received_at);
+CREATE INDEX ix_application_participant ON work_applications(participant_id, created_at);
+CREATE INDEX ix_application_event_status ON work_applications(event_id, status);
+CREATE INDEX ix_scan_organizer_time ON attendance_scan_logs(organizer_id, created_at);
+CREATE INDEX ix_dispute_status ON payment_disputes(status, created_at);
+CREATE INDEX ix_notifications_user_read ON notifications(user_id, read_at, created_at);
+CREATE INDEX ix_notifications_retry ON notifications(delivery_status, next_attempt_at);
+CREATE INDEX ix_audit_resource ON audit_logs(resource_type, resource_id, created_at);
