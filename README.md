@@ -86,7 +86,19 @@ Send the access token as a Bearer token on protected requests. Never place crede
 
 Build from the repository root with `docker build -t occasio-api ./occasio-backend`. The runtime uses a non-root Java 21 process and the prod profile. Inject configuration through the hosting environment or secret manager. Set `SPRING_PROFILES_ACTIVE=prod`, database settings, security keys, SMTP settings, `FRONTEND_URL` and comma-separated `CORS_ALLOWED_ORIGINS` with exact origins including scheme and port. The server uses `PORT` or defaults to 8080. Swagger is disabled in production.
 
-Publish only `Occasio_Frontend` on the static host. [api.js](Occasio_Frontend/assets/js/api.js) uses `http://localhost:8080/api` on loopback hosts and `https://occasio-j7f7.onrender.com/api` elsewhere. Include the exact frontend origin in Render's `CORS_ALLOWED_ORIGINS`.
+Publish only `Occasio_Frontend` on the static host. [api.js](Occasio_Frontend/assets/js/api.js) uses `http://localhost:8080/api` on loopback hosts and `https://occasio-j7f7.onrender.com/api` elsewhere.
+
+On the Render backend service, use `occasio-backend` as the root directory and `./Dockerfile` as the Dockerfile path. Leave Docker Command empty so the image starts with the production profile. Local Compose explicitly selects development. Set the following backend environment variables and deploy the latest commit.
+
+```dotenv
+SPRING_PROFILES_ACTIVE=prod
+FRONTEND_URL=https://occasio-frontend.onrender.com
+CORS_ALLOWED_ORIGINS=https://occasio-frontend.onrender.com
+PAYMENTS_ENABLED=false
+S3_ENABLED=false
+```
+
+Spring Security trusts the primary frontend origin and any additional comma-separated origins. Use exact HTTP or HTTPS origins without paths or wildcards. From an allowed origin, a GET preflight should return 200 for both `/api/events` and `/api/auth/me`. Without a login the actual requests should return 200 and 401 respectively, both with the requesting origin in `Access-Control-Allow-Origin`.
 
 ## Verification
 

@@ -1,6 +1,7 @@
 package com.occasio.backend.integration;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -10,6 +11,27 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class FrontendIntegrationTest extends DatabaseSupport {
+  @Test
+  void hostedFrontendCanReadPublicAndUnauthorizedResponses() throws Exception {
+    String origin = "https://occasio-frontend.onrender.com";
+    for (String path : List.of("/events", "/auth/me")) {
+      mvc.perform(options("/api" + path).contextPath("/api")
+              .header("Origin", origin)
+              .header("Access-Control-Request-Method", "GET")
+              .header("Access-Control-Request-Headers", "authorization,content-type"))
+          .andExpect(status().isOk())
+          .andExpect(header().string("Access-Control-Allow-Origin", origin))
+          .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+      mvc.perform(get("/api" + path).contextPath("/api").header("Origin", origin))
+          .andExpect(status().is(path.equals("/events") ? 200 : 401))
+          .andExpect(header().string("Access-Control-Allow-Origin", origin))
+          .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+      mvc.perform(get("/api" + path).contextPath("/api").header("Origin", origin + ".invalid"))
+          .andExpect(status().isForbidden())
+          .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+  }
+
   @Test
   void dashboardRequestsUseRoleScopedCollections() throws Exception {
     var routes = Map.of(

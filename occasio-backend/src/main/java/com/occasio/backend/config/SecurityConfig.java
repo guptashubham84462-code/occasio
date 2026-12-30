@@ -14,6 +14,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
@@ -23,8 +24,9 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain chain(HttpSecurity http, CustomUserDetailsService users) throws Exception {
-    return http.cors(org.springframework.security.config.Customizer.withDefaults())
+  SecurityFilterChain chain(HttpSecurity http, CustomUserDetailsService users,
+      UrlBasedCorsConfigurationSource corsConfigurationSource) throws Exception {
+    return http.cors(cors -> cors.configurationSource(corsConfigurationSource))
         .csrf(c -> c.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .exceptionHandling(
