@@ -19,14 +19,14 @@ Open `assets/js/api.js` and locate:
 ```javascript
 const CONFIG = Object.freeze({
   baseUrl: ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)
-      ? "http://localhost:8080/api" : "/api",
+      ? "http://localhost:8080/api" : "https://occasio-j7f7.onrender.com/api",
   enableCreditCheckout: true,
   paymentHosts: ["razorpay.com", "rzp.io", "checkout.razorpay.com", "pay.razorpay.com"]
 });
 ```
 
 1. Start MySQL. In the neighboring backend directory, use `run-with-otp.cmd` with a configured SMTP account for local registration and recovery. The default API base is `http://localhost:8080/api`. Keep backend configuration outside the static web root.
-2. Set `baseUrl` to the actual REST API prefix (for example, `http://localhost:8080/api/v1` if your controllers use /api/v1). Do not include a trailing slash.
+2. The client selects the local API on loopback hosts and the Render API on hosted pages.
 3. Compare your Swagger/OpenAPI paths and JSON DTOs against `API_DOCUMENTATION.md`. If they differ, update the centralized routes and normalizers in `assets/js/store.js`.
 4. Configure backend CORS to allow the exact Live Server origin (for example, http://127.0.0.1:5500).
 5. Register and verify a Participant or Organizer account through the actual backend. Admin accounts are created by the backend. Login redirects to the authenticated role's dashboard.

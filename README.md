@@ -86,7 +86,7 @@ Send the access token as a Bearer token on protected requests. Never place crede
 
 Build from the repository root with `docker build -t occasio-api ./occasio-backend`. The runtime uses a non-root Java 21 process and the prod profile. Inject configuration through the hosting environment or secret manager. Set `SPRING_PROFILES_ACTIVE=prod`, database settings, security keys, SMTP settings, `FRONTEND_URL` and comma-separated `CORS_ALLOWED_ORIGINS` with exact origins including scheme and port. The server uses `PORT` or defaults to 8080. Swagger is disabled in production.
 
-Publish only `Occasio_Frontend` on the static host. Local loopback hosts use the development API. Other hosts default to same-origin `/api`. Proxy that path to Spring Boot or set `CONFIG.baseUrl` in [api.js](Occasio_Frontend/assets/js/api.js) to the HTTPS API prefix for separate hosts.
+Publish only `Occasio_Frontend` on the static host. [api.js](Occasio_Frontend/assets/js/api.js) uses `http://localhost:8080/api` on loopback hosts and `https://occasio-j7f7.onrender.com/api` elsewhere. Include the exact frontend origin in Render's `CORS_ALLOWED_ORIGINS`.
 
 ## Verification
 

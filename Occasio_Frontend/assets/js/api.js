@@ -2,11 +2,10 @@
    Set CONFIG.baseUrl to the deployed Spring Boot API; there is no offline data fallback.
    Every endpoint, request and response is described in API_DOCUMENTATION.md. */
 window.OccasioAPI = (() => {
-  // Set to your verified API URL, e.g. "http://localhost:8080/api" or "/api".
   // The backend must enforce payment availability, policy and verification.
   const CONFIG = Object.freeze({
     baseUrl: ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)
-      ? "http://localhost:8080/api" : "/api",
+      ? "http://localhost:8080/api" : "https://occasio-j7f7.onrender.com/api",
     enableCreditCheckout: true,
     paymentHosts: ["razorpay.com", "rzp.io", "checkout.razorpay.com", "pay.razorpay.com"]
   });
