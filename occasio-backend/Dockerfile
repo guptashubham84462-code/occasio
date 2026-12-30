@@ -1,4 +1,8 @@
 FROM eclipse-temurin:21-jdk AS build
+# Without unzip, mvnw downloads a tarball that cannot match the pinned ZIP hash.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates unzip \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
