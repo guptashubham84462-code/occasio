@@ -37,7 +37,7 @@ public class EmailClient {
 
   @org.springframework.beans.factory.annotation.Autowired
   public EmailClient(
-      JavaMailSender sender,
+      @org.springframework.lang.Nullable JavaMailSender sender,
       @Value("${app.email.otp-enabled:${app.email.enabled}}") boolean otpEnabled,
       @Value("${app.email.enabled}") boolean notificationsEnabled,
       @Value("${app.email.from:}") String configuredFrom,
@@ -60,7 +60,7 @@ public class EmailClient {
       throw new IllegalStateException("BREVO_API_KEY is required");
     }
     this.brevo = api ? builder.defaultHeader("api-key", key.strip()).build() : null;
-    this.sender = sender;
+    this.sender = api ? null : java.util.Objects.requireNonNull(sender, "SMTP sender missing");
     this.otpEnabled = otpEnabled;
     this.notificationsEnabled = notificationsEnabled;
     // Personal Gmail authorizes the authenticated mailbox. Avoid an unrelated From header.

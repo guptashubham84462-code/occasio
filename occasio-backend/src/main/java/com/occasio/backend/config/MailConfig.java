@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 @Configuration
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+    name = "app.email.provider", havingValue = "smtp")
 public class MailConfig {
   // Gmail displays app passwords in four groups. Leave other SMTP credentials unchanged.
   @Bean

@@ -1,0 +1,1 @@
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=com.occasio.backend.config.MailProviderFilter
