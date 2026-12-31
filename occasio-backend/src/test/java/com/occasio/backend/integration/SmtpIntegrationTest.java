@@ -72,7 +72,7 @@ class SmtpIntegrationTest {
       transport.setPort(server.getLocalPort());
       transport.getJavaMailProperties().setProperty("mail.smtp.timeout", "5000");
       var mail = new EmailClient(transport, true, false, "other@example.invalid",
-          "smtp.gmail.com", "sender@example.invalid");
+          "smtp.gmail.com", "sender@example.invalid", "smtp", "");
       String code = SecureTokenGenerator.otp();
       if (reject) {
         var error = assertThrows(BusinessException.class, () -> mail.send(ADDRESS, "Verify", code));
@@ -104,7 +104,7 @@ class SmtpIntegrationTest {
   @Test
   void disabledOtpDoesNotAttemptDelivery() {
     var mail = new EmailClient(new JavaMailSenderImpl(), false, true,
-        "sender@example.invalid", "localhost", "");
+        "sender@example.invalid", "localhost", "", "smtp", "");
     assertEquals(ErrorCode.EMAIL_DISABLED, assertThrows(BusinessException.class,
         () -> mail.send(ADDRESS, "Verify", SecureTokenGenerator.otp())).code);
   }

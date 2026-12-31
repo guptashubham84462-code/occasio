@@ -98,5 +98,7 @@ app:
     region: ${AWS_REGION:ap-south-1}
     bucket: ${AWS_S3_BUCKET:}
   email:
+    provider: ${EMAIL_PROVIDER:smtp}
+    brevo-key: ${BREVO_API_KEY:}
     enabled: ${EMAIL_ENABLED:false}
     from: ${MAIL_FROM:}

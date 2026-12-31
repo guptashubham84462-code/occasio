@@ -74,7 +74,7 @@ public class AuthController {
     } catch (BusinessException e) {
       if (e.code != com.occasio.backend.exception.ErrorCode.EMAIL_DELIVERY_FAILED) throw e;
     }
-    return new MessageResponse("If eligible, a code will be sent");
+    return new MessageResponse("Recovery request received. If no code arrives, try again later.");
   }
 
   @PostMapping("/auth/reset-password")

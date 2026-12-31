@@ -16,7 +16,7 @@ See `pom.xml` for exact pinned versions. Spring Boot manages compatible versions
 ## 1. Open the project (Windows or macOS/Linux)
 
 1. Extract the ZIP.
-2. In IntelliJ IDEA select **File â†’ Open** and choose the folder containing `pom.xml`. Import it as a Maven project.
+2. In IntelliJ IDEA select **File Ã¢â€ â€™ Open** and choose the folder containing `pom.xml`. Import it as a Maven project.
 3. Select JDK 21 as Project SDK and Maven runner JDK.
 4. Allow Maven synchronization. Internet access to Maven Central is required for initial downloads.
 5. On Windows PowerShell, run:
@@ -62,7 +62,7 @@ docker compose up -d db
 
 Set both `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD` first, and use distinct values. The local Compose DB listens only on loopback. It uses a data volume that persists between restarts. Do not run both local servers on port 3306.
 
-Enable EMAIL_ENABLED with a working authenticated STARTTLS mail account and MAIL_FROM for registration, verification and recovery. Without email delivery, registration rolls back. Tests capture outgoing mail in the test context. S3_ENABLED requires a private bucket and AWS SDK credentials. Use a bucket with public access blocked and least-privilege permissions. Keep PAYMENTS_ENABLED off until gateway configuration, commercial policies and end-to-end checkout are verified.
+Enable EMAIL_ENABLED with a configured provider (see below) for registration, verification and recovery. Without email delivery, registration rolls back. Tests capture outgoing mail in the test context. S3_ENABLED requires a private bucket and AWS SDK credentials. Use a bucket with public access blocked and least-privilege permissions. Keep PAYMENTS_ENABLED off until gateway configuration, commercial policies and end-to-end checkout are verified.
 
 ### Local registration with email verification
 
@@ -113,3 +113,21 @@ Run Maven verify with JDK 21 and start the packaged JAR using the prod profile w
 - AWS SDK Maven setup: https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/setup-project-maven.html
 - Apache Maven Wrapper: https://maven.apache.org/tools/wrapper/
 
+
+## Transactional email on Render
+
+Set these environment variables on the backend service. Replace both placeholders in Render only.
+
+```dotenv
+SPRING_PROFILES_ACTIVE=prod
+EMAIL_ENABLED=false
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=<restricted transactional email key>
+MAIL_FROM=<verified Brevo sender email address>
+PAYMENTS_ENABLED=false
+S3_ENABLED=false
+```
+
+Keep delivery disabled until the sender and secret are configured. Then set `EMAIL_ENABLED=true` and redeploy. Production defaults to Brevo. Local profiles default to SMTP. For Gmail use `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME` and a Gmail app password in `MAIL_PASSWORD`. Gmail uses the authenticated address.
+
+Registration, verification resends, password recovery and queued notifications share the selected provider. Brevo must return HTTP 201 with a message ID. Acceptance does not guarantee inbox delivery. Timeouts and HTTP 429 fail submission without immediate retries or SMTP fallback. Queued notifications use the existing retry schedule. Recovery always gives a neutral acknowledgement for unknown accounts and transport failures to protect account privacy.

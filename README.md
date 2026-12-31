@@ -42,7 +42,7 @@ Enter `occasio-backend`. Copy `.env.example` to `.env` only if you do not alread
 
 - Set `DB_URL`, `DB_USER` and `DB_PASSWORD` for a dedicated application database user. For Compose also set a separate `MYSQL_ROOT_PASSWORD`.
 - Generate three independent random 32-byte values, each encoded in Base64, for `JWT_SECRET_BASE64`, `OTP_PEPPER` and `QR_ENCRYPTION_KEY_BASE64`. See the [backend setup](occasio-backend/README.md) for generation commands. Keep keys stable across restarts.
-- For registration and password recovery, configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM` with a working STARTTLS mailbox. Enable `EMAIL_ENABLED` for delivery. The Windows launcher `run-with-otp.cmd` also supports OTP-only local runs.
+- For local Gmail delivery set `EMAIL_PROVIDER=smtp` and configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM` with a working STARTTLS mailbox. Enable `EMAIL_ENABLED` for delivery. The Windows launcher `run-with-otp.cmd` also supports OTP-only local runs.
 - Leave `PAYMENTS_ENABLED` and `S3_ENABLED` false. No accounts or credits are seeded. An authorized operator must privately provision an active, verified admin with a BCrypt password hash. Public signup supports participants and organizers.
 
 ### 2. Start MySQL and the API
@@ -84,7 +84,7 @@ Send the access token as a Bearer token on protected requests. Never place crede
 
 ## Deployment
 
-Build from the repository root with `docker build -t occasio-api ./occasio-backend`. The runtime uses a non-root Java 21 process and the prod profile. Inject configuration through the hosting environment or secret manager. Set `SPRING_PROFILES_ACTIVE=prod`, database settings, security keys, SMTP settings, `FRONTEND_URL` and comma-separated `CORS_ALLOWED_ORIGINS` with exact origins including scheme and port. The server uses `PORT` or defaults to 8080. Swagger is disabled in production.
+Build from the repository root with `docker build -t occasio-api ./occasio-backend`. The runtime uses a non-root Java 21 process and the prod profile. Inject configuration through the hosting environment or secret manager. Set `SPRING_PROFILES_ACTIVE=prod`, database settings, security keys, email settings (see below), `FRONTEND_URL` and comma-separated `CORS_ALLOWED_ORIGINS` with exact origins including scheme and port. The server uses `PORT` or defaults to 8080. Swagger is disabled in production.
 
 Publish only `Occasio_Frontend` on the static host. [api.js](Occasio_Frontend/assets/js/api.js) uses `http://localhost:8080/api` on loopback hosts and `https://occasio-j7f7.onrender.com/api` elsewhere.
 
@@ -112,3 +112,21 @@ Run `./mvnw clean verify` in the backend directory with Docker available for Tes
 | Deployment configuration | Compose, production YAML and CI YAML parsed. Docker image execution and hosted deployment remain unverified. |
 
 Razorpay checkout, refunds and webhook delivery, and S3 file operations still require external verification. Use Razorpay test mode for future checkout testing.
+
+## Transactional email on Render
+
+Set these environment variables on the backend service. Replace both placeholders in Render only.
+
+```dotenv
+SPRING_PROFILES_ACTIVE=prod
+EMAIL_ENABLED=false
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=<restricted transactional email key>
+MAIL_FROM=<verified Brevo sender email address>
+PAYMENTS_ENABLED=false
+S3_ENABLED=false
+```
+
+Keep delivery disabled until the sender and secret are configured. Then set `EMAIL_ENABLED=true` and redeploy. Production defaults to Brevo. Local profiles default to SMTP. For Gmail use `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME` and a Gmail app password in `MAIL_PASSWORD`. Gmail uses the authenticated address.
+
+Registration, verification resends, password recovery and queued notifications share the selected provider. Brevo must return HTTP 201 with a message ID. Acceptance does not guarantee inbox delivery. Timeouts and HTTP 429 fail submission without immediate retries or SMTP fallback. Queued notifications use the existing retry schedule. Recovery always gives a neutral acknowledgement for unknown accounts and transport failures to protect account privacy.
