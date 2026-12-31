@@ -64,7 +64,7 @@ public class AuthController {
   @PostMapping("/auth/resend-otp")
   public MessageResponse resend(@Valid @RequestBody ResendOtpRequest r) {
     auth.send(r.email(), OtpPurpose.VERIFY);
-    return new MessageResponse("If verification is pending, check your inbox and spam folder.");
+    return new MessageResponse("If verification is pending, check your inbox and spam folder. Use only the latest code.");
   }
 
   @PostMapping("/auth/forgot-password")

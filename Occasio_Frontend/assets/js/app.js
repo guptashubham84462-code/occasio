@@ -524,7 +524,18 @@ const actions = {
   "org-yes": id => run(() => S.verify(id, "Verified", "")),
   "org-no": id => dialog("Reject organizer", area("note","Reason","required"), v => S.verify(id, "Rejected", v.note), "Reject"),
   logout: () => run(async () => { await S.logout(); location.replace(url(role === "admin" ? "admin/login.html" : "login.html")); return "Signed out."; }),
-  "resend-otp": async (email, b) => { b.disabled = true; try { toast(await S.resendOtp(email), false, true); } catch (error) { toast(error.message, true); } setTimeout(() => { b.disabled = false; }, 60000); }
+  "resend-otp": async (email, b) => {
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      toast(await S.resendOtp(email), false, true);
+      setTimeout(() => { b.disabled = false; }, 60000);
+    } catch (error) {
+      // The server enforces the remaining cooldown. A failed request starts no new one.
+      b.disabled = false;
+      toast(error.message, true);
+    }
+  }
 };
 
 async function openScanner() {

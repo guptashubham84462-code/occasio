@@ -43,6 +43,9 @@ class BrevoIntegrationTest {
     var mail = client(true, token);
     for (var response : java.util.List.of(withUnauthorizedRequest(), withServerError(),
         withStatus(HttpStatus.TOO_MANY_REQUESTS), withStatus(HttpStatus.CREATED),
+        withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body("{}"),
+        withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+            .body("{\"messageId\":\" \"}"),
         withException(new HttpTimeoutException("timeout")))) {
       server.reset();
       server.expect(anything()).andRespond(response);

@@ -8,6 +8,8 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.Lock;
 
 public interface UserRepository extends LockedRepository<User> {
+  boolean existsByEmailOrPhone(String email, String phone);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<User> findByEmail(String email);
 

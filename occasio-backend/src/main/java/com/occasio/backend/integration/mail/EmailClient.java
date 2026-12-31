@@ -108,6 +108,7 @@ public class EmailClient {
             || !result.path("messageId").isTextual() || result.path("messageId").asText().isBlank()) {
           throw new IllegalStateException("Missing Brevo acceptance");
         }
+        LOG.info("Brevo accepted Occasio {} submission (HTTP 201)", kind);
         return;
       }
       sender.send(message -> {
@@ -120,9 +121,12 @@ public class EmailClient {
       });
       LOG.info("SMTP accepted Occasio {} message", kind);
     } catch (RuntimeException | AddressException failure) {
-      // SMTP exception text may include recipient addresses, headers or message content.
+      // Never log provider bodies, headers, exception messages or mail contents.
       String reason = failure instanceof MailAuthenticationException
           ? "authentication" : failure.getClass().getSimpleName();
+      if (failure instanceof org.springframework.web.client.RestClientResponseException response) {
+        reason = "HTTP " + response.getStatusCode().value();
+      }
       LOG.warn("{} submission failed for {} ({})", brevo == null ? "SMTP" : "Brevo", kind, reason);
       throw new BusinessException(503, ErrorCode.EMAIL_DELIVERY_FAILED, "Email delivery unavailable");
     }

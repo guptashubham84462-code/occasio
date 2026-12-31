@@ -16,6 +16,7 @@ import com.occasio.backend.enums.OtpPurpose;
 import com.occasio.backend.enums.Role;
 import com.occasio.backend.enums.UserStatus;
 import com.occasio.backend.exception.BusinessException;
+import com.occasio.backend.exception.ConflictException;
 import com.occasio.backend.exception.ErrorCode;
 import com.occasio.backend.repository.OrganizerProfileRepository;
 import com.occasio.backend.repository.UserRepository;
@@ -76,6 +77,20 @@ public class AuthService {
     u.phone = r.phone();
     u.passwordHash = password(r.password());
     u.role = r.role();
+    // Keep the unique indexes authoritative. Only resume a pending signup with matching
+    // credentials, and never replace its password, role, contact details or current OTP.
+    if (users.existsByEmailOrPhone(u.email, u.phone)) {
+      var pending = users.findByEmail(u.email)
+          .filter(existing -> existing.status == UserStatus.ACTIVE && !existing.emailVerified)
+          .filter(existing -> u.email.equals(existing.email) && u.phone.equals(existing.phone)
+              && u.role == existing.role);
+      if (pending.isPresent() && encoder.matches(r.password(), pending.get().passwordHash)) {
+        throw new BusinessException(403, ErrorCode.EMAIL_NOT_VERIFIED,
+            "Finish verifying your email. You can request a new code.");
+      }
+      throw new ConflictException("Email or phone is already in use. Sign in with the original "
+          + "email to continue verification, or use a different email and phone.");
+    }
     users.save(u);
     if (u.role == Role.ORGANIZER) {
       var p = new OrganizerProfile();

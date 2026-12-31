@@ -162,9 +162,9 @@ window.Store = (() => {
   const remote = {
     /* Sign in, register, one-time codes and password reset */
     async refreshSession() { session = await fetchSession(); return session; },
-    register: async v => (await API.post("/auth/register", { name: v.name, email: v.email, phone: v.phone, password: v.password, role: String(v.role).toUpperCase() }))?.message || "We sent a 6-digit code to your email.",
+    register: async v => (await API.post("/auth/register", { name: v.name, email: v.email, phone: v.phone, password: v.password, role: String(v.role).toUpperCase() }))?.message || "Check your email for a verification code.",
     async verifyOtp(email, otp) { const r = await API.post("/auth/verify-otp", { email, otp }); if (r?.accessToken || r?.token) API.setToken(r.accessToken || r.token, r.refreshToken); session = await fetchSession(); },
-    resendOtp: async email => (await API.post("/auth/resend-otp", { email }))?.message || "A new code is on its way.",
+    resendOtp: async email => (await API.post("/auth/resend-otp", { email }))?.message || "If verification is pending, check your inbox and spam folder.",
     async login(v, admin = false) {
       const r = await API.post(admin ? "/auth/admin/login" : "/auth/login", { email: v.email, password: v.password });
       if (r?.accessToken || r?.token) API.setToken(r.accessToken || r.token, r.refreshToken);

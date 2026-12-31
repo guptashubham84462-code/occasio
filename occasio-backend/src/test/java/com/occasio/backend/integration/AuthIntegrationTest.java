@@ -68,6 +68,40 @@ public class AuthIntegrationTest extends DatabaseSupport {
   }
 
   @Test
+  void pendingSignupPreservesIdentityAndResendsOnlyOnRequest() throws Exception {
+    String email = UUID.randomUUID() + "@example.org";
+    String password = UUID.randomUUID().toString();
+    String phone = Long.toString(System.nanoTime());
+    var signup = new RegisterRequest("Original", email, phone, password, Role.PARTICIPANT);
+    api(null, "/auth/register", signup, 201);
+    assertEquals("EMAIL_NOT_VERIFIED",
+        api(null, "/auth/register", signup, 403).path("code").asText());
+    var other = new RegisterRequest("Other", UUID.randomUUID() + "@example.org",
+        phone, password, Role.PARTICIPANT);
+    var conflict = api(null, "/auth/register", other, 409).path("message").asText();
+    assertTrue(conflict.contains("phone"));
+    var changed = new RegisterRequest("Changed", email.toUpperCase(java.util.Locale.ROOT),
+        Long.toString(System.nanoTime()), UUID.randomUUID().toString(), Role.ORGANIZER);
+    assertEquals(conflict, api(null, "/auth/register", changed, 409).path("message").asText());
+    assertEquals(0, db.queryForObject("select count(*) from users where email=?",
+        Integer.class, other.email()));
+    assertEquals(1, db.queryForObject("select count(*) from users where email=? and phone=?"
+        + " and role='PARTICIPANT' and email_verified=false", Integer.class, email, phone));
+    api(null, "/auth/resend-otp", Map.of("email", email), 429);
+    assertEquals(1, db.update("update otp_verifications set created_at=utc_timestamp() - interval 2 minute"
+        + " where user_id=(select id from users where email=?)", email));
+    api(null, "/auth/resend-otp", Map.of("email", email), 200);
+    assertEquals(1, db.queryForObject("select count(*) from otp_verifications where consumed_at is null"
+        + " and user_id=(select id from users where email=?)", Integer.class, email));
+    var bodies = org.mockito.ArgumentCaptor.forClass(String.class);
+    org.mockito.Mockito.verify(mail, org.mockito.Mockito.times(2)).send(
+        org.mockito.ArgumentMatchers.eq(email), org.mockito.ArgumentMatchers.anyString(), bodies.capture());
+    String latest = bodies.getValue().split(" ")[3].substring(0, 6);
+    api(null, "/auth/verify-otp", Map.of("email", email, "otp", latest), 200);
+    api(null, "/auth/register", signup, 409);
+  }
+
+  @Test
   void failedSmtpSubmissionRollsBackRegistration() throws Exception {
     String email = UUID.randomUUID() + "@example.org";
     var registration = new RegisterRequest("Integration", email, Long.toString(System.nanoTime()),
