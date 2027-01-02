@@ -55,13 +55,13 @@ window.Store = (() => {
   const RES = {
     participant: { bookings: "/participant/bookings", applications: "/participant/applications", attendance: "/participant/attendance", payments: "/participant/payments", complaints: "/participant/complaints", profile: "/participant/profile" },
     organizer: { events: "/organizer/events", applications: "/organizer/applications", attendance: "/organizer/attendance", scanLog: "/organizer/scan-log", payments: "/organizer/payments", credits: "/organizer/credits", profile: "/organizer/profile" },
-    admin: { users: "/admin/users", organizers: "/admin/organizers", events: "/admin/events", bookings: "/admin/bookings", applications: "/admin/applications", payments: "/admin/payments", complaints: "/admin/complaints", credits: "/admin/credits", auditLog: "/admin/audit-log" }
+    admin: { overview: "/admin/overview", users: "/admin/users", organizers: "/admin/organizers", events: "/admin/events", bookings: "/admin/bookings", applications: "/admin/applications", payments: "/admin/payments", complaints: "/admin/complaints", credits: "/admin/credits", auditLog: "/admin/audit-log" }
   };
   /* A page loads only the lists it draws, so a missing backend endpoint breaks only the page that needs it. */
   const NEEDS = {
     participant: { dashboard: ["bookings", "applications", "payments"], "my-tickets": ["bookings"], "my-applications": ["applications"], "work-pass": ["applications", "attendance"], "my-attendance": ["attendance"], "payment-history": ["payments", "complaints"], profile: ["profile"], "job-details": ["applications"] },
     organizer: { dashboard: ["events", "applications", "credits"], "create-event": ["events", "credits"], "my-events": ["events"], "event-details": ["events"], applications: ["events", "applications"], "selected-participants": ["events", "applications", "attendance"], attendance: ["events", "applications", "attendance", "scanLog"], payments: ["events", "applications", "payments"], subscription: ["credits"], profile: ["profile"] },
-    admin: { dashboard: ["events", "organizers", "complaints", "users", "auditLog"], users: ["users"], organizers: ["organizers"], "event-approvals": ["events"], bookings: ["bookings"], "work-applications": ["applications"], payments: ["payments"], complaints: ["complaints"], subscriptions: ["credits"] }
+    admin: { dashboard: ["overview"], users: ["users"], organizers: ["organizers"], "event-approvals": ["events"], bookings: ["bookings"], "work-applications": ["applications"], payments: ["payments"], complaints: ["complaints"], subscriptions: ["credits"] }
   };
 
   function build(got, role) {
@@ -88,7 +88,8 @@ window.Store = (() => {
     L("payments").forEach(x => { embed(x); stub(x); d.payments.push(norm.payment(x)); });
     L("complaints").forEach(x => { embed(x); stub(x); d.complaints.push(norm.complaint(x)); });
     d.users = L("users").map(norm.account); d.organizers = L("organizers").map(norm.organizer);
-    d.log = L("auditLog").map(norm.log); d.scanLog = L("scanLog").map(norm.log);
+    d.overview = got.overview;
+    d.log = list(got.overview?.auditLog ?? got.auditLog).map(norm.log); d.scanLog = L("scanLog").map(norm.log);
     const c = got.credits;
     if (role === "organizer") { d.balance = Number(c?.balance ?? 0); d.ledger = list(c?.ledger).map(norm.ledger); } else d.ledger = list(c).map(norm.ledger);
     if (got.profile) d.profile[role] = { name: got.profile.name || "", email: got.profile.email || "", phone: got.profile.phone || "", upi: got.profile.upiId || "" };
@@ -113,17 +114,32 @@ window.Store = (() => {
     }
     return result;
   }
+  // Static assets may roll out before the API. Only fall back for a missing route.
+  async function adminOverview() {
+    try { return await API.get(RES.admin.overview); }
+    catch (error) {
+      if (error.status !== 404) throw error;
+      const [events, organizers, complaints, users, auditLog] = await Promise.all(
+        ["events", "organizers", "complaints", "users", "auditLog"].map(k => fetchCollection(RES.admin[k])));
+      return {
+        events: events.filter(x => label(x.status) === "Pending Approval").length,
+        organizers: organizers.filter(x => label(x.status) === "Pending").length,
+        complaints: complaints.filter(x => label(x.status) === "Open").length,
+        users: users.length, auditLog: auditLog.slice(0, 10)
+      };
+    }
+  }
   async function loadRemote({ role = "", file = "" } = {}) {
     context = { role, file };
     connectionError = ""; eventsError = "";
     const isPublic = !role || (role === "participant" && PUBLIC_PAGES.includes(file)) || (role === "admin" && file === "login");
-    try { session = await fetchSession(); }
+    try { session = API.hasSession() ? await fetchSession() : null; }
     catch (error) {
       session = null; connectionError = error.message;
       if (!isPublic) throw error;
     }
     const inRole = Boolean(session && role && session.role === role);
-    const calls = (inRole ? NEEDS[role]?.[file] ?? [] : []).map(n => [n, n === "profile" || n === "credits" ? API.get(RES[role][n]) : fetchCollection(RES[role][n])]);
+    const calls = (inRole ? NEEDS[role]?.[file] ?? [] : []).map(n => [n, n === "overview" ? adminOverview() : n === "profile" || n === "credits" ? API.get(RES[role][n]) : fetchCollection(RES[role][n])]);
     if (inRole && ["subscription", "ticket-booking"].includes(file)) {
       calls.push(["capabilities", API.get("/capabilities")]);
     }

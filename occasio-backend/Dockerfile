@@ -17,5 +17,5 @@ COPY --from=build --chown=occasio:occasio /app/target/occasio-backend-0.1.0-SNAP
 USER occasio
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=prod
-ENTRYPOINT ["java","-jar","app.jar"]
+ENTRYPOINT ["java","-XX:+UseSerialGC","-XX:MaxRAMPercentage=45","-XX:TieredStopAtLevel=1","-jar","app.jar"]
 CMD ["--spring.profiles.active=prod"]

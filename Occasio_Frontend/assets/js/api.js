@@ -11,6 +11,9 @@ window.OccasioAPI = (() => {
   });
   const API_BASE_URL = CONFIG.baseUrl.trim().replace(/\/+$/, "");
   const TIMEOUT_MS = 20000;
+  let connected = false;
+  const pending = new Set();
+  const guarded = new Set(["/auth/register", "/auth/resend-otp", "/auth/forgot-password", "/auth/verify-otp", "/auth/reset-password"]);
   const TOKEN_KEY = "occasio-token";
 
   /* A token is stored only if the backend returns one in the login response.
@@ -85,7 +88,10 @@ window.OccasioAPI = (() => {
     if (!API_BASE_URL) throw new ApiError("Backend URL is not configured.");
     const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString() : "";
     const saved = token.get();
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const guard = method === "POST" && guarded.has(path);
+    if (guard && pending.has(path)) throw new ApiError("This request is already in progress.", 409, "IN_PROGRESS");
+    if (guard) pending.add(path);
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), connected ? TIMEOUT_MS : 90000);
     let response, text;
     try {
       response = await fetch(API_BASE_URL + path + (query ? "?" + query : ""), {
@@ -93,10 +99,11 @@ window.OccasioAPI = (() => {
         headers: { Accept: "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(saved ? { Authorization: `Bearer ${saved}` } : {}), ...headers },
         body: body === undefined ? undefined : JSON.stringify(body)
       });
+      connected = true;
       text = response.status === 204 ? "" : await response.text();
     } catch (error) {
-      throw new ApiError(error.name === "AbortError" ? "The server took too long to answer. Please try again." : "Unable to connect to Occasio services. Please try again shortly.", 0, "NETWORK");
-    } finally { clearTimeout(timer); }
+      throw new ApiError(error.name === "AbortError" ? (guard ? "The request timed out. Check your inbox or sign-in status before retrying." : "The server took too long to answer. Please try again.") : "Unable to connect to Occasio services. Please try again shortly.", 0, "NETWORK");
+    } finally { clearTimeout(timer); if (guard) pending.delete(path); }
 
     let payload = null;
     if (text) { try { payload = JSON.parse(text); } catch { if (response.ok) throw new ApiError("The server returned an unexpected response. Check the API base URL.", response.status, "INVALID_RESPONSE"); } }
@@ -115,6 +122,7 @@ window.OccasioAPI = (() => {
 
   const api = {
     enabled: Boolean(API_BASE_URL), baseUrl: API_BASE_URL, creditCheckoutEnabled: CONFIG.enableCreditCheckout, paymentLink, ApiError, request,
+    hasSession: () => Boolean(token.get()),
     setToken,
     onUnauthorized: null,   // app.js sets this: called once when a protected call returns 401
     get: (path, params, options) => request(path, { params, ...options }),

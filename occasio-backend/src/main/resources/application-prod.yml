@@ -3,6 +3,11 @@ app:
     provider: ${EMAIL_PROVIDER:brevo}
 spring:
   datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
+      idle-timeout: 120000
+      validation-timeout: 3000
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}

@@ -346,7 +346,7 @@ const organizer = {
 /* ---------- Admin ---------- */
 const reviewButtons = (action, id) => html`<div class="actions">${btn("Approve",action+"-yes",id,"primary")}${btn("Reject",action+"-no",id)}</div>`;
 const admin = {
-  dashboard: () => html`${stats([["Events to review",S.data.events.filter(e=>e.status==="Pending Approval").length,"event-approvals.html"],["Organizers to verify",S.data.organizers.filter(o=>o.status==="Pending").length,"organizers.html"],["Open complaints",S.data.complaints.filter(c=>c.status==="Open").length,"complaints.html"],["Users",S.data.users.length,"users.html"]])}
+  dashboard: () => html`${stats([["Events to review",S.data.overview.events,"event-approvals.html"],["Organizers to verify",S.data.overview.organizers,"organizers.html"],["Open complaints",S.data.overview.complaints,"complaints.html"],["Users",S.data.overview.users,"users.html"]])}
     ${panel("Audit log", table(["Time","Action"], S.data.log.slice(0,10).map(l=>[l.time,l.text]), "Admin decisions and scans are recorded here."))}`,
   users: () => searchable(["Name","Role","Status","Action"], S.data.users.map(u => [u.name,u.role,pill(u.status), same(u.id, me().id) ? "Current account" : u.status==="Active" ? btn("Suspend","suspend",u.id) : btn("Reactivate","reactivate",u.id,"primary")])),
   organizers: () => searchable(["Organizer","Contact","Status","Action"], S.data.organizers.map(o => [o.name,o.contact,pill(o.status), o.status==="Pending" ? reviewButtons("org",o.id) : o.note || "-"])),
@@ -718,7 +718,12 @@ API.onUnauthorized = () => {
   try { sessionStorage.setItem("occasio-bounce", String(Date.now())); } catch { /* storage blocked */ }
   location.replace(loginUrl());
 };
-S.load({ role, file }).then(() => {
+const boot = document.querySelector("#app .boot-screen p");
+if (boot) boot.setAttribute("role", "status");
+const slowStart = setTimeout(() => {
+  if (boot?.isConnected) boot.textContent = "Connecting to Occasio? The server may be waking up. This can take up to 90 seconds.";
+}, 3000);
+S.load({ role, file }).finally(() => clearTimeout(slowStart)).then(() => {
   const to = guard();
   if (to) return location.replace(to);
   paint();
